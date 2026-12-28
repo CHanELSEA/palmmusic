@@ -229,14 +229,28 @@ SECTION = (
 PARA = '<div style="font-size:15px;line-height:1.9;color:#2a2422;margin-bottom:11px;">__P__</div>'
 
 
+def as_list(v):
+    """AI 有时把该是数组的字段写成了一整个字符串；统一成字符串列表。"""
+    if v is None:
+        return []
+    if isinstance(v, str):
+        return [v] if v.strip() else []
+    if isinstance(v, list):
+        return [str(x) for x in v if str(x).strip()]
+    return [str(v)]
+
+
 def build_html(issue_no, meta, content, cover_data_uri, date_str):
+    lead = content.get("lead", "")
+    if isinstance(lead, list):
+        lead = "\n".join(str(x) for x in lead)
     secs = [
-        ("一　背景", content.get("background") or []),
-        ("二　编曲", content.get("arrangement") or []),
-        ("三　演唱与制作", content.get("vocal") or []),
-        ("四　评价", content.get("reception") or []),
-        ("五　一句话", content.get("closing") or []),
-        ("六　延伸", content.get("extend") or []),
+        ("一　背景", as_list(content.get("background"))),
+        ("二　编曲", as_list(content.get("arrangement"))),
+        ("三　演唱与制作", as_list(content.get("vocal"))),
+        ("四　评价", as_list(content.get("reception"))),
+        ("五　一句话", as_list(content.get("closing"))),
+        ("六　延伸", as_list(content.get("extend"))),
     ]
     parts = []
     for head, paras in secs:
@@ -256,7 +270,7 @@ def build_html(issue_no, meta, content, cover_data_uri, date_str):
         .replace("__DURATION__", esc(meta["duration"]))
         .replace("__GENRE__", esc(meta["genre"]))
         .replace("__COVER__", cover_data_uri)
-        .replace("__LEAD__", esc(content.get("lead", "")))
+        .replace("__LEAD__", esc(lead))
         .replace("__SECTIONS__", sections_html)
         .replace("__SOURCES__", esc(content.get("sources", "资料：iTunes 元数据、公开信息")))
         .replace("__DATE__", esc(date_str))
